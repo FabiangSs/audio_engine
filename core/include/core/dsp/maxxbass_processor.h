@@ -32,13 +32,13 @@ public:
         bytesPerSample_ = bytesPerSample;
         isFloat_ = isFloat;
         update();
+        reset();
     }
 
     void setParams(const Params& p) {
-        const bool wasEnabled = params_.enabled;
         params_ = p;
         update();
-        if (wasEnabled != params_.enabled) reset();
+        reset();
     }
 
     void reset() {
