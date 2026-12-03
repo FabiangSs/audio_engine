@@ -176,6 +176,23 @@ int ae_engine_has_hardware_volume(ae_engine* engine);
 ae_result ae_engine_set_eq(ae_engine* engine, int num_filters,
                            const double* coeffs, double preamp, int enabled);
 
+/* --- MaxxBass-style psychoacoustic bass enhancer ------------------------- */
+typedef struct ae_maxxbass_params {
+    float crossover_hz;
+    float original_db;
+    float harmonics_db;
+    float decay_db;
+    float ratio;
+    float response_ms;
+    int harmonics_hpf_mode; /* 0 wideband, 1 12 dB, 2 24 dB, 3 elliptic approximation */
+    float sub_protect_hz;
+    float output_db;
+    int enabled;
+} ae_maxxbass_params;
+
+/* Safe to retune while playing. Processing is bypassed for raw DSD streams. */
+ae_result ae_engine_set_maxxbass(ae_engine* engine, const ae_maxxbass_params* params);
+
 /* --- capture ------------------------------------------------------------- */
 /*
  * On-device audio capture (Android: AAudio microphone input), independent of
