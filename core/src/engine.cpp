@@ -55,6 +55,12 @@ bool Engine::play(std::unique_ptr<Decoder> decoder) {
         std::lock_guard<std::mutex> lk(eqMtx_);
         applyEqConfigLocked();
     }
+    // Configure the optional FX chain for the current PCM format.
+    {
+        std::lock_guard<std::mutex> lk(fxMtx_);
+        maxxBass_.configure(maxxBassParams_, format_.sampleRate, format_.channels,
+                            format_.subslotBytes, format_.isFloat);
+    }
     // One second of audio, floored so tiny formats still get a usable ring.
     size_t ringBytes = std::max<size_t>(
         kMinRingBytes,
@@ -181,6 +187,10 @@ void Engine::outputLoop() {
         if (!format_.isDsd) {
             std::lock_guard<std::mutex> lk(eqMtx_);
             if (eqEnabled_ && eqNumFilters_ > 0) eq_->process(buf.get(), r);
+        }
+        if (!format_.isDsd) {
+            std::lock_guard<std::mutex> lk(fxMtx_);
+            if (maxxBassParams_.enabled) maxxBass_.process(buf.get(), r);
         }
 
         int off = 0;
@@ -405,6 +415,12 @@ void Engine::applyEqConfigLocked() {
                        format_.channels, eqEncoding(format_));
     }
     eq_->setEnabled(eqEnabled_);
+}
+
+void Engine::setMaxxBass(const MaxxBassProcessor::Params& params) {
+    std::lock_guard<std::mutex> lk(fxMtx_);
+    maxxBassParams_ = params;
+    maxxBass_.setParams(params);
 }
 
 } // namespace ae
