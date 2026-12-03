@@ -13,12 +13,12 @@ namespace ae {
 class MaxxBassProcessor {
 public:
     struct Params {
-        float crossoverHz = 80.0f;
+        float crossoverHz = 78.0f;
         float originalDb = 0.0f;
-        float harmonicsDb = -19.0f;
-        float decayDb = -14.0f;
-        float ratio = 1.5f;
-        float responseMs = 20.0f;
+        float harmonicsDb = -19.04f;
+        float decayDb = -13.89f;
+        float ratio = 1.47f;
+        float responseMs = 17.0f;
         int harmonicsHpfMode = 1; // 0 wideband, 1 12 dB, 2 24 dB, 3 elliptic approximation
         float subProtectHz = 56.0f;
         float outputDb = 0.0f;
@@ -28,7 +28,7 @@ public:
     void configure(const Params& p, int sampleRate, int channels, int bytesPerSample, bool isFloat) {
         params_ = p;
         sampleRate_ = std::max(8000, sampleRate);
-        channels_ = std::max(1, std::min(2, channels));
+        channels_ = std::max(1, channels);
         bytesPerSample_ = bytesPerSample;
         isFloat_ = isFloat;
         update();
@@ -56,7 +56,7 @@ public:
     bool enabled() const { return params_.enabled; }
 
     void process(uint8_t* data, int bytes) {
-        if (!params_.enabled || !data || bytesPerSample_ < 2 || channels_ < 1) return;
+        if (!params_.enabled || !data || bytesPerSample_ < 2 || channels_ < 1 || channels_ > 2) return;
         const int frameBytes = bytesPerSample_ * channels_;
         if (frameBytes <= 0) return;
         const int frames = bytes / frameBytes;
@@ -90,7 +90,7 @@ public:
                 else harm = elliptic2_[c].process(elliptic1_[c].process(raw)) * 0.94406088;
 
                 base[c] = protect_[c].process(hf + lf * originalGain_);
-                harmonic[c] = harm * harmonicGain_;
+                harmonic[c] = harm;
             }
 
             double energy = 0.0;
@@ -104,7 +104,7 @@ public:
             const double compGain = 1.0 + gate * (comp - 1.0);
 
             for (int c = 0; c < channels_; ++c) {
-                double y = (base[c] + harmonic[c] * compGain) * outputGain_;
+                double y = (base[c] + harmonic[c] * compGain * harmonicGain_) * outputGain_;
                 const double a = std::abs(y);
                 if (a > 0.90) y = (y < 0.0 ? -1.0 : 1.0) *
                     (0.90 + 0.10 * std::tanh((a - 0.90) / 0.10));
