@@ -5,6 +5,7 @@
         android:label="Our Player"
         android:theme="@android:style/Theme.Material.NoActionBar"
         android:supportsRtl="true">
+        <activity android:name=".FxActivity" android:exported="false" />
         <activity
             android:name=".MainActivity"
             android:configChanges="keyboardHidden|orientation|screenSize"
