@@ -96,6 +96,25 @@ Java_com_ourplayer_audio_AudioEngineController_nativeState(JNIEnv*, jobject, jlo
     return handle && getApi(a) ? static_cast<jint>(a.state(reinterpret_cast<ae_engine*>(handle))) : AE_STATE_IDLE;
 }
 
+extern "C" JNIEXPORT jint JNICALL
+Java_com_ourplayer_audio_AudioEngineController_nativeSetMaxxBass(
+        JNIEnv*, jobject, jlong handle, jfloat crossover, jfloat originalDb,
+        jfloat harmonicsDb, jfloat decayDb, jfloat ratio, jfloat responseMs,
+        jint hpfMode, jfloat protectHz, jfloat outputDb, jboolean enabled) {
+    Api a{};
+    if (!handle || !getApi(a)) return AE_ERR_STATE;
+    using SetFx = ae_result (*)(ae_engine*, const ae_maxxbass_params*);
+    auto setFx = symbol<SetFx>("ae_engine_set_maxxbass");
+    if (!setFx) return AE_ERR_UNSUPPORTED;
+    ae_maxxbass_params p{};
+    p.crossover_hz = crossover; p.original_db = originalDb;
+    p.harmonics_db = harmonicsDb; p.decay_db = decayDb;
+    p.ratio = ratio; p.response_ms = responseMs;
+    p.harmonics_hpf_mode = hpfMode; p.sub_protect_hz = protectHz;
+    p.output_db = outputDb; p.enabled = enabled ? 1 : 0;
+    return static_cast<jint>(setFx(reinterpret_cast<ae_engine*>(handle), &p));
+}
+
 extern "C" JNIEXPORT jlong JNICALL
 Java_com_ourplayer_audio_AudioEngineController_nativeDuration(JNIEnv*, jobject, jlong handle) {
     Api a{};
