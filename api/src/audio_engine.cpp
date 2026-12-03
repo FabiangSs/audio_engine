@@ -4,6 +4,7 @@
 #include <unistd.h>
 
 #include "core/engine.hpp"
+#include "core/dsp/maxxbass_processor.h"
 #include "core/recorder.hpp"
 #include "aaudio_sink.h"          // backends/aaudio
 #include "mediacodec_decoder.h"   // backends/mediacodec
@@ -223,6 +224,32 @@ ae_result ae_engine_set_eq(ae_engine* engine, int num_filters,
     if (!engine || !engine->engine) return AE_ERR_INVALID_ARG;
     if (num_filters > 0 && !coeffs)  return AE_ERR_INVALID_ARG;
     engine->engine->setEq(num_filters, coeffs, preamp, enabled != 0);
+    return AE_OK;
+}
+
+ae_result ae_engine_set_maxxbass(ae_engine* engine, const ae_maxxbass_params* params) {
+    if (!engine || !engine->engine || !params) return AE_ERR_INVALID_ARG;
+    ae::MaxxBassProcessor::Params p;
+    p.crossoverHz = params->crossover_hz;
+    p.originalDb = params->original_db;
+    p.harmonicsDb = params->harmonics_db;
+    p.decayDb = params->decay_db;
+    p.ratio = params->ratio;
+    p.responseMs = params->response_ms;
+    p.harmonicsHpfMode = params->harmonics_hpf_mode;
+    p.subProtectHz = params->sub_protect_hz;
+    p.outputDb = params->output_db;
+    p.enabled = params->enabled != 0;
+    if (p.crossoverHz < 40.0f || p.crossoverHz > 256.0f ||
+        p.originalDb < -48.0f || p.originalDb > 6.0f ||
+        p.harmonicsDb < -48.0f || p.harmonicsDb > 12.0f ||
+        p.decayDb < -24.0f || p.decayDb > -6.0f ||
+        p.ratio < 1.0f || p.ratio > 4.0f ||
+        p.responseMs < 10.0f || p.responseMs > 30.0f ||
+        p.harmonicsHpfMode < 0 || p.harmonicsHpfMode > 3 ||
+        p.subProtectHz < 16.0f || p.subProtectHz > 120.0f ||
+        p.outputDb < -12.0f || p.outputDb > 6.0f) return AE_ERR_INVALID_ARG;
+    engine->engine->setMaxxBass(p);
     return AE_OK;
 }
 
