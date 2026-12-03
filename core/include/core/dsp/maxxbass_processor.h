@@ -143,7 +143,16 @@ private:
         const double b0=1.0/a0;
         q.set(b0,-2*b0,b0,2*(w2-1)/a0,(1-1.4142135623730951*w+w2)/a0);
     }
-    void setElliptic(Biquad& q, double wz, double pr, double piP, double W) {\n        const double wz2 = (wz * W) * (wz * W);\n        const double wp2 = (pr * pr + piP * piP) * (W * W);\n        const double aPr = -2.0 * pr * W;\n        const double a0 = 1.0 + aPr + wp2;\n        const double b0 = (1.0 + wz2) / a0;\n        q.set(b0, 2.0 * (wz2 - 1.0) / a0, b0,\n              2.0 * (wp2 - 1.0) / a0, (1.0 - aPr + wp2) / a0);\n    }\n    void update() {
+    void setElliptic(Biquad& q, double wz, double pr, double piP, double W) {
+        const double wz2 = (wz * W) * (wz * W);
+        const double wp2 = (pr * pr + piP * piP) * (W * W);
+        const double aPr = -2.0 * pr * W;
+        const double a0 = 1.0 + aPr + wp2;
+        const double b0 = (1.0 + wz2) / a0;
+        q.set(b0, 2.0 * (wz2 - 1.0) / a0, b0,
+              2.0 * (wp2 - 1.0) / a0, (1.0 - aPr + wp2) / a0);
+    }
+    void update() {
         const double sr=sampleRate_;
         const double fc=clamp(params_.crossoverHz,30.0,sr*0.4);
         const double protectHz=clamp(params_.subProtectHz,12.0,fc*1.5);
