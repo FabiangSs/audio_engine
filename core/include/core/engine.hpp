@@ -13,6 +13,7 @@
 #include "core/audio_sink.h"
 #include "core/decoder.hpp"
 #include "core/buffer/pcm_buffer.h"
+#include "core/dsp/maxxbass_processor.h"
 
 // Parametric EQ processor (pure C++, in core/dsp). Held by unique_ptr so this
 // header needn't pull in its NEON intrinsics; the impl (engine.cpp) includes it.
@@ -84,6 +85,7 @@ public:
     // computed by the host for the current sample rate. Applied engine-wide,
     // independent of which sink is active.
     void setEq(int numFilters, const double* coeffs, double preamp, bool enabled);
+    void setMaxxBass(const MaxxBassProcessor::Params& params);
 
     State state() const      { return state_.load(std::memory_order_relaxed); }
     int64_t positionMs() const;
@@ -131,6 +133,11 @@ private:
     double                       eqPreamp_     = 1.0;
     int                          eqNumFilters_ = 0;
     bool                         eqEnabled_    = false;
+
+    // Independent live bass-enhancement stage, after EQ and before output.
+    std::mutex fxMtx_;
+    MaxxBassProcessor maxxBass_;
+    MaxxBassProcessor::Params maxxBassParams_{};
 
     std::function<void()>    onPrepared_;
     std::function<void()>    onCompletion_;
