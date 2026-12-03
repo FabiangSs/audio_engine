@@ -47,6 +47,7 @@ public:
             hp1_[c].reset(); hp2_[c].reset();
             protect_[c].reset(); feedbackHp_[c].reset();
             wideHp_[c].reset(); harmHp1_[c].reset(); harmHp2_[c].reset();
+            elliptic1_[c].reset(); elliptic2_[c].reset();
             env_[c] = feedback_[c] = previousLf_[c] = 0.0;
         }
         linkedEnv_ = 0.0;
@@ -155,8 +156,9 @@ private:
             highpass(wideHp_[c],18.0,sr);
             highpass(harmHp1_[c],fc,sr);
             highpass(harmHp2_[c],fc,sr);
-            highpass(ellipticApprox_[c],fc,sr);
-            highpass(ellipticApprox_[c],fc,sr);
+            const double W = std::tan(3.14159265358979323846*fc/sr);
+            setElliptic(elliptic1_[c],0.25897476,-1.01287891,1.09882039,W);
+            setElliptic(elliptic2_[c],0.57648071,-0.12809689,0.96216739,W);
         }
         originalGain_=params_.originalDb<=-47.5f?0.0:db(params_.originalDb);
         harmonicGain_=params_.harmonicsDb<=-47.5f?0.0:db(params_.harmonicsDb);
