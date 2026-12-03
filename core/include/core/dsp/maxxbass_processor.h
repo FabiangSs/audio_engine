@@ -61,7 +61,8 @@ public:
         const int frames = bytes / frameBytes;
         for (int i = 0; i < frames; ++i) {
             double in[2] = {0.0, 0.0};
-            double out[2] = {0.0, 0.0};
+            double base[2] = {0.0, 0.0};
+            double harmonic[2] = {0.0, 0.0};
             for (int c = 0; c < channels_; ++c) {
                 uint8_t* ptr = data + i * frameBytes + c * bytesPerSample_;
                 in[c] = readSample(ptr);
@@ -85,13 +86,14 @@ public:
                 if (params_.harmonicsHpfMode == 0) harm = wideHp_[c].process(raw);
                 else if (params_.harmonicsHpfMode == 1) harm = harmHp1_[c].process(raw);
                 else if (params_.harmonicsHpfMode == 2) harm = harmHp2_[c].process(harmHp1_[c].process(raw));
-                else harm = ellipticApprox_[c].process(raw);
+                else harm = elliptic2_[c].process(elliptic1_[c].process(raw)) * 0.94406088;
 
-                out[c] = protect_[c].process(hf + lf * originalGain_) + harm * harmonicGain_;
+                base[c] = protect_[c].process(hf + lf * originalGain_);
+                harmonic[c] = harm * harmonicGain_;
             }
 
             double energy = 0.0;
-            for (int c = 0; c < channels_; ++c) energy += out[c] * out[c];
+            for (int c = 0; c < channels_; ++c) energy += harmonic[c] * harmonic[c];
             energy /= channels_;
             const double coeff = energy > linkedEnv_ ? attack_ : release_;
             linkedEnv_ += coeff * (energy - linkedEnv_);
@@ -101,10 +103,7 @@ public:
             const double compGain = 1.0 + gate * (comp - 1.0);
 
             for (int c = 0; c < channels_; ++c) {
-                double y = out[c] * outputGain_;
-                // Apply linked harmonic dynamics to the harmonic contribution
-                // through a conservative post-mix correction.
-                y *= 1.0 + (compGain - 1.0) * harmonicMixWeight_;
+                double y = (base[c] + harmonic[c] * compGain) * outputGain_;
                 const double a = std::abs(y);
                 if (a > 0.90) y = (y < 0.0 ? -1.0 : 1.0) *
                     (0.90 + 0.10 * std::tanh((a - 0.90) / 0.10));
@@ -143,7 +142,7 @@ private:
         const double b0=1.0/a0;
         q.set(b0,-2*b0,b0,2*(w2-1)/a0,(1-1.4142135623730951*w+w2)/a0);
     }
-    void update() {
+    void setElliptic(Biquad& q,double wz,double pr,double piP,double W) {\n        const double wz2=(wz*W)*(wz*W);\n        const double wp2=(pr*pr+piP*piP)*(W*W);\n        const double aPr=-2.0*pr*W;\n        const double a0=1.0+aPr+wp2;\n        const double b0=(1.0+wz2)/a0;\n        q.set(b0,2.0*(wz2-1.0)/a0,b0,2.0*(wp2-1.0)/a0,(1.0-aPr+wp2)/a0);\n    }\n    void update() {
         const double sr=sampleRate_;
         const double fc=clamp(params_.crossoverHz,30.0,sr*0.4);
         const double protectHz=clamp(params_.subProtectHz,12.0,fc*1.5);
@@ -167,7 +166,7 @@ private:
         exponent_=(0.25/ratio)-0.5;
         attack_=1.0-std::exp(-1.0/(sr*0.002));
         release_=1.0-std::exp(-1.0/(sr*(std::max(10.0f,params_.responseMs)*0.001)));
-        harmonicMixWeight_=clamp(harmonicGain_/(1.0+harmonicGain_),0.0,0.5);
+
     }
     double readSample(const uint8_t* p) const {
         if(isFloat_ && bytesPerSample_==4) { float v; std::memcpy(&v,p,4); return std::isfinite(v)?clamp(v,-1.0,1.0):0.0; }
@@ -188,10 +187,10 @@ private:
     int sampleRate_=48000, channels_=2, bytesPerSample_=4;
     bool isFloat_=false;
     Biquad lp1_[2],lp2_[2],hp1_[2],hp2_[2],protect_[2],feedbackHp_[2];
-    Biquad wideHp_[2],harmHp1_[2],harmHp2_[2],ellipticApprox_[2];
+    Biquad wideHp_[2],harmHp1_[2],harmHp2_[2],elliptic1_[2],elliptic2_[2];
     double feedback_[2]{},previousLf_[2]{},env_[2]{},linkedEnv_=0;
     double originalGain_=1,harmonicGain_=0.1,outputGain_=1,decayGain_=0.2;
-    double exponent_=-0.33,attack_=0.1,release_=0.01,harmonicMixWeight_=0.1;
+    double exponent_=-0.33,attack_=0.1,release_=0.01;
 };
 } // namespace ae
 #endif
