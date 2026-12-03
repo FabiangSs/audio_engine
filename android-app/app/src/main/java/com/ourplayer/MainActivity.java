@@ -162,7 +162,7 @@ public class MainActivity extends Activity {
 
 
     private void showFxPanel() {
-        final float[] values = {78.0f, 0.0f, -19.0f, -14.0f, 1.5f, 20.0f, 1.0f, 56.0f, 0.0f};
+        final float[] values = {78.0f, 0.0f, -19.04f, -13.89f, 1.47f, 17.0f, 1.0f, 56.0f, 0.0f};
         final boolean[] enabled = {false};
         LinearLayout panel = new LinearLayout(this);
         panel.setOrientation(LinearLayout.VERTICAL);
