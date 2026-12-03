@@ -1,6 +1,7 @@
 package com.ourplayer;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.Intent;
 import android.database.Cursor;
 import android.net.Uri;
@@ -11,6 +12,8 @@ import android.provider.OpenableColumns;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.Button;
+import android.widget.ScrollView;
+import android.widget.Switch;
 import android.widget.LinearLayout;
 import android.widget.SeekBar;
 import android.widget.TextView;
@@ -55,6 +58,7 @@ public class MainActivity extends Activity {
     @Override protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         buildInterface();
+        player.create();
         handler.post(ticker);
     }
 
@@ -131,6 +135,12 @@ public class MainActivity extends Activity {
         controls.addView(stop, params(0, 54, 1));
         root.addView(controls);
 
+        Button fxButton = button("FX  ·  VIRTUAL BASS / MAXXBASS");
+        LinearLayout.LayoutParams fxLp = params(-1, 52);
+        fxLp.topMargin = dp(12);
+        root.addView(fxButton, fxLp);
+        fxButton.setOnClickListener(v -> showFxPanel());
+
         statusView = text("Listo · salida predeterminada del motor", 12,
                 Color.rgb(105, 205, 160), false);
         statusView.setGravity(Gravity.CENTER);
@@ -148,6 +158,75 @@ public class MainActivity extends Activity {
         });
 
         setContentView(root);
+    }
+
+
+    private void showFxPanel() {
+        final float[] values = {78.0f, 0.0f, -19.0f, -14.0f, 1.5f, 20.0f, 1.0f, 56.0f, 0.0f};
+        final boolean[] enabled = {false};
+        LinearLayout panel = new LinearLayout(this);
+        panel.setOrientation(LinearLayout.VERTICAL);
+        panel.setPadding(dp(20), dp(8), dp(20), dp(8));
+        Switch active = new Switch(this);
+        active.setText("Activar Virtual Bass");
+        active.setTextColor(Color.WHITE);
+        active.setChecked(false);
+        panel.addView(active);
+
+        ScrollView scroll = new ScrollView(this);
+        LinearLayout sliders = new LinearLayout(this);
+        sliders.setOrientation(LinearLayout.VERTICAL);
+        String[] names = {"Crossover (Hz)", "Grave original (dB)", "Armónicos (dB)",
+                "Decay (dB)", "Ratio", "Response (ms)", "Modo HPF (0–3)",
+                "Protección sub (Hz)", "Output trim (dB)"};
+        float[] mins = {40,-48,-48,-24,1,10,0,16,-12};
+        float[] maxs = {256,6,12,-6,4,30,3,120,6};
+        float[] steps = {1,0.5f,0.5f,0.5f,0.05f,1,1,1,0.5f};
+        for (int i=0;i<values.length;i++) {
+            addFxSlider(sliders,names[i],mins[i],maxs[i],steps[i],values[i],i,values);
+        }
+        scroll.addView(sliders);
+        LinearLayout.LayoutParams scrollLp = params(-1, dp(440));
+        scrollLp.topMargin = dp(8);
+        panel.addView(scroll, scrollLp);
+
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle("FX · Virtual Bass Engine")
+                .setView(panel)
+                .setNegativeButton("Cerrar", (d,w) -> {})
+                .setPositiveButton("Aplicar", (d,w) -> {
+                    enabled[0] = active.isChecked();
+                    int result = player.setMaxxBass(values[0],values[1],values[2],values[3],
+                            values[4],values[5],Math.round(values[6]),values[7],values[8],enabled[0]);
+                    statusView.setText(result == 0
+                            ? (enabled[0] ? "Virtual Bass activado" : "Virtual Bass en bypass")
+                            : "No se pudo aplicar FX: " + result);
+                }).create();
+        dialog.show();
+    }
+
+    private void addFxSlider(LinearLayout parent, String name, float min, float max,
+                             float step, float initial, int index, float[] values) {
+        LinearLayout group = new LinearLayout(this);
+        group.setOrientation(LinearLayout.VERTICAL);
+        group.setPadding(0, dp(5), 0, dp(5));
+        TextView label = text(name + " · " + String.format(Locale.US,"%.2f",initial),
+                12, Color.WHITE, false);
+        group.addView(label);
+        SeekBar bar = new SeekBar(this);
+        int count = Math.round((max-min)/step);
+        bar.setMax(count);
+        bar.setProgress(Math.max(0,Math.min(count,Math.round((initial-min)/step))));
+        bar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(SeekBar seek, int progress, boolean fromUser) {
+                values[index] = min + progress*step;
+                label.setText(name + " · " + String.format(Locale.US,"%.2f",values[index]));
+            }
+            @Override public void onStartTrackingTouch(SeekBar seek) {}
+            @Override public void onStopTrackingTouch(SeekBar seek) {}
+        });
+        group.addView(bar);
+        parent.addView(group);
     }
 
     private void openAudio() {
