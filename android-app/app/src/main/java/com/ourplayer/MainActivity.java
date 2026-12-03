@@ -139,7 +139,7 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams fxLp = params(-1, 52);
         fxLp.topMargin = dp(12);
         root.addView(fxButton, fxLp);
-        fxButton.setOnClickListener(v -> showFxPanel());
+        fxButton.setOnClickListener(v -> startActivity(new Intent(this, FxActivity.class)));
 
         statusView = text("Listo · salida predeterminada del motor", 12,
                 Color.rgb(105, 205, 160), false);
@@ -227,6 +227,28 @@ public class MainActivity extends Activity {
         });
         group.addView(bar);
         parent.addView(group);
+    }
+
+    @Override protected void onResume() {
+        super.onResume();
+        applyFxPreferences();
+    }
+
+    private void applyFxPreferences() {
+        if (!player.create()) return;
+        android.content.SharedPreferences p = getSharedPreferences("maxxbass_fx", MODE_PRIVATE);
+        int result = player.setMaxxBass(
+                p.getFloat("crossover", 78.0f),
+                p.getFloat("original", 0.0f),
+                p.getFloat("harmonics", -19.04f),
+                p.getFloat("decay", -13.89f),
+                p.getFloat("ratio", 1.47f),
+                p.getFloat("response", 17.0f),
+                Math.round(p.getFloat("mode", 1.0f)),
+                p.getFloat("protect", 56.0f),
+                p.getFloat("output", 0.0f),
+                p.getBoolean("enabled", false));
+        if (statusView != null && result != 0) statusView.setText("No se pudieron restaurar los ajustes FX: " + result);
     }
 
     private void openAudio() {
